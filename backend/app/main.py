@@ -5,14 +5,25 @@
 """
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.routers import ROUTERS
+from app.services.lock_queue import lock_queue_service
 from app.store import store
 
-app = FastAPI(title="内河航运调度中心", version="1.0.0")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # 启动即建库并把旧内存队列迁移进 SQLite（迁移只生效一次，重启不重复入库）。
+    lock_queue_service.ensure_ready()
+    yield
+
+
+app = FastAPI(title="内河航运调度中心", version="1.1.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -24,8 +35,13 @@ app.add_middleware(
 
 @app.get("/api/health")
 def health() -> dict[str, object]:
-    """健康检查：确认服务已经监听、示例数据已经就绪。"""
-    return {"ok": True, "app": settings.app_name, "modules": len(store.module_names())}
+    """健康检查：确认服务已经监听、示例数据与队号库已经就绪。"""
+    return {
+        "ok": True,
+        "app": settings.app_name,
+        "modules": len(store.module_names()),
+        "lock_queue_db": str(settings.lock_queue_db_path),
+    }
 
 
 @app.get("/api/overview")

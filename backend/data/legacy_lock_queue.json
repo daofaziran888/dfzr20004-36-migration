@@ -1,0 +1,35 @@
+{
+  "export_name": "过闸排班旧队列导出",
+  "exported_at": "2026-11-27T18:00:00",
+  "source_system": "值班台内存过闸队列（旧）",
+  "remark": "切换 SQLite 队号库前从旧内存队列导出的全部已发号；同一航次在同一船闸可能存在重复申报。",
+  "rows": [
+    {
+      "queue_no": "LQ-001",
+      "voyage_id": 1,
+      "lock_name": "三峡船闸",
+      "apply_time": "2026-11-02",
+      "receipt_no": "LOCK-0001",
+      "issued_at": "2026-11-01T09:10:00",
+      "remark": "长江之星过三峡闸"
+    },
+    {
+      "queue_no": "LQ-002",
+      "voyage_id": 2,
+      "lock_name": "葛洲坝船闸",
+      "apply_time": "2026-11-06",
+      "receipt_no": "LOCK-0002",
+      "issued_at": "2026-11-05T14:20:00",
+      "remark": "汉江明珠过葛洲坝"
+    },
+    {
+      "queue_no": "LQ-002",
+      "voyage_id": 99,
+      "lock_name": "葛洲坝船闸",
+      "apply_time": "2026-11-06",
+      "receipt_no": "LOCK-0002-DUP",
+      "issued_at": "2026-11-05T14:25:00",
+      "remark": "切换期间重复申报：队号与 LOCK-0002 撞号，且航次99在航次库中无法识别"
+    }
+  ]
+}

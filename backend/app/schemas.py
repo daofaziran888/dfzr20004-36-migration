@@ -29,3 +29,11 @@ class EntryPayload(BaseModel):
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+
+
+class LockQueueDeclarePayload(BaseModel):
+    """过闸申报：航次 + 船闸是幂等键，重送同键只返回原队号回执。"""
+    voyage_id: int
+    lock_name: str
+    apply_time: str | None = None
+    remark: str | None = None

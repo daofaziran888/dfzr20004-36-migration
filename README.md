@@ -16,11 +16,46 @@
 │   └── vite.config.ts        dev server 配置（open: false）
 ├── backend/                  FastAPI（Python） 后端
 │   ├── app/routers/resource.py  通用查询/导出/登记/动作接口
+│   ├── app/routers/lock_queue_routes.py  过闸队号 SQLite 库接口
 │   ├── app/services/<key>.py    每个模块独立领域逻辑
+│   ├── app/services/lock_queue.py  过闸队号持久化、迁移与回执核定
+│   ├── app/lock_queue_db.py     SQLite 连接与建表
 │   ├── app/services/base.py     共享服务骨架
-│   └── app/store.py          内存数据仓库与示例数据
+│   ├── app/store.py          内存数据仓库与示例数据
+│   ├── data/legacy_lock_queue.json  旧内存队列导出（迁移数据源）
+│   └── scripts/e2e_lock_queue.py   切换/重送/续号/重启端到端验收脚本
 ├── .gitignore
 └── docker-compose.yml
+```
+
+## 过闸队号 SQLite 库
+
+过闸排班的已发队号不再只存内存：服务启动时自动建 SQLite 库
+（`backend/data/lock_queue.sqlite3`，可用环境变量 `LOCK_QUEUE_DB` 覆盖；
+旧队列文件用 `LOCK_QUEUE_LEGACY` 覆盖），并把 `data/legacy_lock_queue.json`
+里的旧队列一次性迁移进去。
+
+- 已发队号、航次、船闸关联原样落库，迁移不重排、不补发；
+- 无法识别或互相冲突的旧行进 `lock_queue_quarantine` 隔离表，原始 JSON 与原因可回查，且不占已发号；
+- 申报以「航次 + 船闸」为幂等键，切换期间同一申报重送（含并发）只返回原回执，不会在两套队列各领一个号；
+- 新号在事务内按已发最大序号续发，重启后仍可凭排班回执核定到原航次、船闸与航线。
+
+接口前缀 `/api/lock-queue`：
+
+| 接口 | 作用 |
+| --- | --- |
+| `GET /migration/status` | 迁移状态、已发号与隔离记录总览 |
+| `POST /declare` | 申报过闸领号（同航次同船闸重送幂等） |
+| `GET /receipt/verify?receipt_no= 或 queue_no=` | 凭回执/队号核定航线，追溯航次与船闸 |
+| `GET /recovery` | 已发布队号恢复清单（区分迁移号与新发号） |
+| `GET /quarantine` | 隔离旧行回查 |
+| `GET /next-sequence` | 下一队号预览（不发号） |
+
+端到端验收（真实启停 uvicorn 进程）：
+
+```bash
+cd backend
+.venv/bin/python -I scripts/e2e_lock_queue.py
 ```
 
 ## 启动
